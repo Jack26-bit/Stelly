@@ -1,5 +1,7 @@
 # Stelly
 
+![Project Screenshot](frontend/screenshot.png)
+
 Stelly is a local, voice-first dementia companion prototype for India, paired
 with a caregiver dashboard. It is a demonstration of a small, auditable set of
 care actions—not a medical device or an emergency service.
