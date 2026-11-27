@@ -1,0 +1,53 @@
+name: stelly
+
+services:
+  stelly-backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: stelly-backend
+    environment:
+      STELLY_ROOT: /app
+      STELLY_DB_PATH: /data/stelly.db
+      STELLY_APP_VERSION: "${STELLY_APP_VERSION:-1.0.0}"
+      CONFIDENCE_THRESHOLD: "${CONFIDENCE_THRESHOLD:-0.6}"
+      VOICE_MATCH_THRESHOLD: "${VOICE_MATCH_THRESHOLD:-0.75}"
+      VOICE_UNCERTAIN_THRESHOLD: "${VOICE_UNCERTAIN_THRESHOLD:-0.65}"
+      VOICE_GUARD_ENABLED: "${VOICE_GUARD_ENABLED:-true}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-https://api.openai.com/v1}"
+      LLM_MODEL: "${LLM_MODEL:-gpt-4o-mini}"
+      STELLY_TIMEZONE_OFFSET_MINUTES: "${STELLY_TIMEZONE_OFFSET_MINUTES:-330}"
+    volumes:
+      - stelly-data:/data
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    restart: unless-stopped
+
+  stelly-frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: stelly-frontend
+    depends_on:
+      stelly-backend:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  stelly-data:
+    name: stelly-data

@@ -1,0 +1,58 @@
+{
+  "generated_by": "scripts/generate_samples.py",
+  "warning": "Synthetic tones/noise only; these clips are not speech and do not test speaker recognition accuracy.",
+  "clips": [
+    {
+      "id": "tone-clean",
+      "file": "tone-clean.wav",
+      "label": {
+        "en-IN": "Clean reference tone",
+        "hi-IN": "साफ़ संदर्भ टोन",
+        "kn-IN": "ಸ್ವಚ್ಛ ಉಲ್ಲೇಖ ಧ್ವನಿ",
+        "ta-IN": "தெளிவான குறிப்பு ஒலி"
+      },
+      "description": "A steady synthetic tone; not a voice.",
+      "transcript": "",
+      "expected_action": "clarify_repeat"
+    },
+    {
+      "id": "tone-noisy",
+      "file": "tone-noisy.wav",
+      "label": {
+        "en-IN": "Tone with background noise",
+        "hi-IN": "पृष्ठभूमि शोर के साथ टोन",
+        "kn-IN": "ಹಿನ್ನೆಲೆ ಗದ್ದಲದ ಧ್ವನಿ",
+        "ta-IN": "பின்னணி இரைச்சலுடன் ஒலி"
+      },
+      "description": "A low synthetic tone mixed with deterministic noise.",
+      "transcript": "",
+      "expected_action": "clarify_repeat"
+    },
+    {
+      "id": "tone-clipped",
+      "file": "tone-clipped.wav",
+      "label": {
+        "en-IN": "Low-level clipped tone",
+        "hi-IN": "कम स्तर की कटी हुई टोन",
+        "kn-IN": "ಕಡಿಮೆ ಮಟ್ಟದ ಕ್ಲಿಪ್ ಧ್ವನಿ",
+        "ta-IN": "குறைந்த அளவு துண்டிக்கப்பட்ட ஒலி"
+      },
+      "description": "A deliberately limited waveform for quality-gate inspection.",
+      "transcript": "",
+      "expected_action": "clarify_repeat"
+    },
+    {
+      "id": "sos-tone",
+      "file": "sos-tone.wav",
+      "label": {
+        "en-IN": "SOS priority path (synthetic tone)",
+        "hi-IN": "SOS प्राथमिकता पथ (कृत्रिम टोन)",
+        "kn-IN": "SOS ಆದ್ಯತೆ ಮಾರ್ಗ (ಕೃತಕ ಧ್ವನಿ)",
+        "ta-IN": "SOS முன்னுரிமைப் பாதை (செயற்கை ஒலி)"
+      },
+      "description": "Synthetic audio paired with SOS text to exercise priority handling.",
+      "transcript": "SOS help",
+      "expected_action": "sos"
+    }
+  ]
+}

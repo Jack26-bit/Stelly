@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "channel": "demo",
+  "published_at": "2026-11-27T09:00:00+05:30",
+  "summary": "Stelly demo configuration channel. Edit this file to simulate an OTA update.",
+  "notes": {
+    "en-IN": "Caregiver-edited replies and rules are picked up automatically by the dashboard.",
+    "hi-IN": "देखभालकर्ता द्वारा बदले गए जवाब और नियम डैशबोर्ड में अपने आप लागू होते हैं।",
+    "kn-IN": "ಆರೈಕೆದಾರರು ಬದಲಿಸಿದ ಉತ್ತರಗಳು ಮತ್ತು ನಿಯಮಗಳು ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಅನ್ವಯವಾಗುತ್ತವೆ.",
+    "ta-IN": "பராமரிப்பாளர் மாற்றிய பதில்களும் விதிகளும் டாஷ்போர்டில் தானாகப் பயன்படும்."
+  },
+  "pendant_firmware": {
+    "latest": "0.9.0-demo",
+    "transport": "BLE audio bridge (documented only)"
+  }
+}
