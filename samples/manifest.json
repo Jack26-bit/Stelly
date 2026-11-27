@@ -32,12 +32,12 @@
       "id": "tone-clipped",
       "file": "tone-clipped.wav",
       "label": {
-        "en-IN": "Low-level clipped tone",
-        "hi-IN": "कम स्तर की कटी हुई टोन",
-        "kn-IN": "ಕಡಿಮೆ ಮಟ್ಟದ ಕ್ಲಿಪ್ ಧ್ವನಿ",
-        "ta-IN": "குறைந்த அளவு துண்டிக்கப்பட்ட ஒலி"
+        "en-IN": "Hard-clipped tone",
+        "hi-IN": "हार्ड-क्लिप की हुई टोन",
+        "kn-IN": "ಹಾರ್ಡ್-ಕ್ಲಿಪ್ ಧ್ವನಿ",
+        "ta-IN": "கடுமையாக துண்டிக்கப்பட்ட ஒலி"
       },
-      "description": "A deliberately limited waveform for quality-gate inspection.",
+      "description": "A deliberately hard-clipped waveform for quality-gate inspection.",
       "transcript": "",
       "expected_action": "clarify_repeat"
     },

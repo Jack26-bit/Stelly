@@ -32,7 +32,7 @@ def write_wave(path: Path, *, frequency: float, noise: float = 0.0, amplitude: f
         if noise:
             value += rng.uniform(-noise, noise)
         if clipped:
-            value = max(-0.2, min(0.2, value))
+            value = max(-1.0, min(1.0, value))
         value = max(-1.0, min(1.0, value))
         sample = int(value * 32767)
         frames.extend(sample.to_bytes(2, "little", signed=True))
@@ -84,15 +84,15 @@ def main() -> None:
             "id": "tone-clipped",
             "file": "tone-clipped.wav",
             "label": {
-                "en-IN": "Low-level clipped tone",
-                "hi-IN": "कम स्तर की कटी हुई टोन",
-                "kn-IN": "ಕಡಿಮೆ ಮಟ್ಟದ ಕ್ಲಿಪ್ ಧ್ವನಿ",
-                "ta-IN": "குறைந்த அளவு துண்டிக்கப்பட்ட ஒலி",
+                "en-IN": "Hard-clipped tone",
+                "hi-IN": "हार्ड-क्लिप की हुई टोन",
+                "kn-IN": "ಹಾರ್ಡ್-ಕ್ಲಿಪ್ ಧ್ವನಿ",
+                "ta-IN": "கடுமையாக துண்டிக்கப்பட்ட ஒலி",
             },
-            "description": "A deliberately limited waveform for quality-gate inspection.",
+            "description": "A deliberately hard-clipped waveform for quality-gate inspection.",
             "frequency": 520,
             "noise": 0.0,
-            "amplitude": 0.17,
+            "amplitude": 1.3,
             "clipped": True,
             "seed": 2,
             "transcript": "",
