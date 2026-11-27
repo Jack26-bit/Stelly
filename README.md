@@ -14,6 +14,7 @@ external service are required for the demo.
 ```powershell
 docker compose up --build
 ```
+> ℹ️ **Note:** Please open the `localhost` link in the **Google Chrome** browser for the best experience.
 
 Open:
 
