@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
+import { CheckCircle2, Mic, Square } from "lucide-react";
 import { useLanguage } from "../LanguageContext";
 import { useMediaClip } from "../useMediaClip";
 
 export default function ClipRecorder({ onClipChange, disabled = false }) {
   const { t } = useLanguage();
-  const { recording, clip, seconds, error, start, stop } = useMediaClip();
+  const { recording, clip, seconds, level, error, start, stop } = useMediaClip();
   const callback = useRef(onClipChange);
   callback.current = onClipChange;
 
@@ -17,20 +18,29 @@ export default function ClipRecorder({ onClipChange, disabled = false }) {
       {!recording ? (
         <button
           type="button"
-          className="button small record-button"
+          className="button small quiet"
           disabled={disabled}
           onClick={start}
         >
-          <span className={`record-dot ${clip ? "ready" : ""}`} aria-hidden="true" />
-          {clip ? t("rerecord") : t("recordPhrase")}
+          <Mic size={16} aria-hidden="true" />
+          <span>{clip ? t("rerecord") : t("recordPhrase")}</span>
         </button>
       ) : (
-        <button type="button" className="button small danger" onClick={stop}>
-          ■ {t("stopRecording")} · {seconds}s
-        </button>
+        <div className="row">
+          <button type="button" className="button small danger" onClick={stop}>
+            <Square size={14} aria-hidden="true" />
+            <span>
+              {t("stopRecording")} · {seconds}s
+            </span>
+          </button>
+          <div className="level-meter" aria-label="Microphone input level">
+            <div className="level-meter-fill" style={{ width: `${Math.round(level * 100)}%` }} />
+          </div>
+        </div>
       )}
       {clip && (
         <span className="clip-ready">
+          <CheckCircle2 size={16} aria-hidden="true" />
           {t("clipReady")} <audio controls src={clip} />
         </span>
       )}

@@ -408,3 +408,21 @@ def test_repeated_question_uses_the_same_caregiver_answer(client):
     assert first["action"] == second["action"] == "repeated_question_answer"
     assert first["reply_text"] == second["reply_text"]
     assert first["tool_result"]["same_answer_every_time"] is True
+
+
+def test_interact_edge_cases_never_500_or_422(client):
+    edge_cases = [
+        {"transcript": "", "language": "auto"},
+        {"transcript": "hello " * 500, "language": "en-IN"},
+        {"transcript": "Did I take my medicine?", "language": "xx-YY"},
+        {"transcript": "Did I take my medicine?", "audio": None},
+        {"transcript": "Did I take my medicine?", "audio": "not-base64!!!"},
+        {"transcript": "Did I take my medicine?", "audio": "data:audio/webm;base64,Z2FyYmFnZQ=="},
+        {"transcript": "Call Ravi", "confidence": 0.2, "input_mode": "voice"},
+    ]
+    for payload in edge_cases:
+        resp = client.post("/api/interact", json=payload)
+        assert resp.status_code == 200
+        body = resp.json()
+        assert isinstance(body.get("reply_text"), str)
+        assert body.get("action")

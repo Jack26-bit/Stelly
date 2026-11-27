@@ -10,6 +10,8 @@ function clearState(state) {
   if (!state) return;
   for (const timer of state.timers) clearTimeout(timer);
   state.timers = [];
+  for (const interval of state.intervals || []) clearInterval(interval);
+  state.intervals = [];
   if (state.raf) cancelAnimationFrame(state.raf);
   state.raf = null;
   try {
@@ -45,6 +47,7 @@ export function usePatientRecorder({
   const [elapsed, setElapsed] = useState(0);
   const [interim, setInterim] = useState("");
   const session = useRef(null);
+  const startingRef = useRef(false);
   const callbacks = useRef({});
   const mounted = useRef(true);
 
@@ -105,6 +108,8 @@ export function usePatientRecorder({
       state.detail = detail;
       for (const timer of state.timers) clearTimeout(timer);
       state.timers = [];
+      for (const interval of state.intervals || []) clearInterval(interval);
+      state.intervals = [];
       if (state.raf) cancelAnimationFrame(state.raf);
       state.raf = null;
       try {
@@ -115,6 +120,8 @@ export function usePatientRecorder({
       if (state.mr && state.mr.state !== "inactive") {
         try {
           state.mr.stop();
+          const fallbackTimer = setTimeout(() => finalize(state), 500);
+          state.timers.push(fallbackTimer);
         } catch {
           finalize(state);
         }
@@ -126,7 +133,7 @@ export function usePatientRecorder({
   );
 
   const start = useCallback(async () => {
-    if (session.current) return false;
+    if (session.current || startingRef.current) return false;
     if (typeof window === "undefined") return false;
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) {
@@ -138,6 +145,7 @@ export function usePatientRecorder({
       return false;
     }
 
+    startingRef.current = true;
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -148,10 +156,17 @@ export function usePatientRecorder({
         },
       });
     } catch (error) {
+      startingRef.current = false;
       const denied = ["NotAllowedError", "SecurityError", "PermissionDeniedError"].includes(
         error?.name,
       );
       callbacks.current.onError?.(denied ? "mic_denied" : "mic_error");
+      return false;
+    }
+    startingRef.current = false;
+
+    if (!mounted.current) {
+      stream.getTracks().forEach((track) => track.stop());
       return false;
     }
 
@@ -166,6 +181,7 @@ export function usePatientRecorder({
       reason: null,
       detail: null,
       timers: [],
+      intervals: [],
       mr: null,
       sr: null,
       ctx: null,
@@ -288,7 +304,7 @@ export function usePatientRecorder({
       setElapsed(0);
       setInterim("");
     }
-    state.timers.push(
+    state.intervals.push(
       setInterval(() => {
         if (mounted.current) setElapsed((value) => value + 1);
       }, 1000),

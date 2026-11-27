@@ -145,3 +145,36 @@ def test_all_canned_replies_exist_in_all_four_languages():
         assert language in _STRINGS
         missing = required - set(_STRINGS[language])
         assert not missing, f"{language} missing {sorted(missing)}"
+
+
+@pytest.mark.parametrize(
+    "text,expected_intent",
+    [
+        ("ನನ್ನ ಗುಳಿಗೆ ಯಾವಾಗ?", "check_medicine"),
+        ("ಮೀರಾ ಜೊತೆ ಮಾತಾಡಬೇಕು", "call_family"),
+        ("abhi time kya hua hai?", "orientation"),
+        ("Is it morning or evening?", "orientation"),
+        ("Remember to call Meera at 4", "set_reminder"),
+        ("अलार्म लगा दो 6 बजे", "set_reminder"),
+        ("ಅಲಾರಾಂ ಇಡು", "set_reminder"),
+        ("அலாரம் வை", "set_reminder"),
+        ("5 manikku ninaivoottu", "set_reminder"),
+        ("अनन्या को बता दो", "alert_caregiver"),
+        ("ಅನನ್ಯಗೆ ತಿಳಿಸು", "alert_caregiver"),
+        ("அனன்யாவிடம் சொல்லு", "alert_caregiver"),
+        ("caregiver ko inform karo", "alert_caregiver"),
+        ("आप कैसे हैं?", "smalltalk_calm"),
+        ("ಹೇಗಿದ್ದೀರಾ?", "smalltalk_calm"),
+        ("எப்படி இருக்கீங்க?", "smalltalk_calm"),
+    ],
+)
+def test_multilingual_and_romanized_intents(text, expected_intent):
+    result = classify_intent(text, CONTACTS, [])
+    assert result.intent == expected_intent
+
+
+def test_parse_reminder_time_indic_units():
+    hour, minute, label = parse_reminder_time("मुझे 5 बजे याद दिलाना")
+    assert (hour, minute, label) == (17, 0, "5:00 PM")
+    hour, minute, label = parse_reminder_time("5 ಗಂಟೆಗೆ ನೆನಪಿಸು")
+    assert (hour, minute, label) == (17, 0, "5:00 PM")

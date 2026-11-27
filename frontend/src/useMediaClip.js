@@ -16,6 +16,7 @@ export function useMediaClip() {
   const [recording, setRecording] = useState(false);
   const [clip, setClip] = useState(null);
   const [seconds, setSeconds] = useState(0);
+  const [level, setLevel] = useState(0);
   const [error, setError] = useState("");
   const session = useRef(null);
   const mounted = useRef(true);
@@ -47,11 +48,19 @@ export function useMediaClip() {
   const cleanup = useCallback((state) => {
     for (const timer of state.timers) clearTimeout(timer);
     state.timers = [];
+    if (state.raf) cancelAnimationFrame(state.raf);
+    state.raf = null;
+    try {
+      if (state.ctx && state.ctx.state !== "closed") state.ctx.close();
+    } catch {
+      // ignore
+    }
     stopTracks(state.stream);
     if (session.current === state) session.current = null;
     if (mounted.current) {
       setRecording(false);
       setSeconds(0);
+      setLevel(0);
     }
   }, []);
 
@@ -121,6 +130,31 @@ export function useMediaClip() {
       setError("mic_error");
       return;
     }
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) {
+        state.ctx = new AudioContext();
+        const src = state.ctx.createMediaStreamSource(stream);
+        const analyser = state.ctx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const buf = new Uint8Array(analyser.fftSize);
+        const tick = () => {
+          if (state.done || !mounted.current) return;
+          analyser.getByteTimeDomainData(buf);
+          let sum = 0;
+          for (const v of buf) {
+            const d = (v - 128) / 128;
+            sum += d * d;
+          }
+          setLevel(Math.min(1, Math.sqrt(sum / buf.length) * 4));
+          state.raf = requestAnimationFrame(tick);
+        };
+        state.raf = requestAnimationFrame(tick);
+      }
+    } catch {
+      // meter is optional
+    }
 
     setRecording(true);
     state.timers.push(
@@ -151,5 +185,5 @@ export function useMediaClip() {
     }
   }, [cleanup]);
 
-  return { recording, clip, seconds, error, start, stop, reset };
+  return { recording, clip, seconds, level, error, start, stop, reset };
 }

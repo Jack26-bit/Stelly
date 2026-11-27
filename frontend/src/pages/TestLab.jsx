@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { AlertCircle, CheckCircle2, HelpCircle, Play, Volume2 } from "lucide-react";
 import { confirmAction, fetchAsDataUrl, interact } from "../api";
 import Brand from "../components/Brand";
 import ErrorBanner from "../components/ErrorBanner";
@@ -211,71 +212,91 @@ export default function TestLab() {
   }, []);
 
   return (
-    <div className="lab-page">
-      <header className="lab-header">
-        <Brand />
-        <div className="lab-header-actions">
+    <div className="test-shell">
+      <header className="topbar">
+        <Brand small />
+        <div className="topbar-meta">
           <LanguagePicker compact />
-          <Link className="subtle-link" to="/">{t("backToPatient")}</Link>
           <Link className="subtle-link" to="/caregiver">{t("caregiverView")}</Link>
+          <Link className="button small ghost" to="/">{t("backToPatient")}</Link>
         </div>
       </header>
 
-      <main className="lab-main">
-        <section className="panel lab-hero">
-          <h1>{t("testTitle")}</h1>
-          <p>{t("testSubtitle")}</p>
-          <div className="row" style={{ marginTop: "0.7rem" }}>
+      <main className="test-main">
+        <section className="panel">
+          <div className="panel-head">
+            <div>
+              <h1>{t("testTitle")}</h1>
+              <p className="panel-intro">{t("testSubtitle")}</p>
+            </div>
             <span className="pill teal">{t("testSourceNote")}</span>
           </div>
         </section>
 
         <ErrorBanner message={error} onRetry={clear} />
         {result && (
-          <section className="result-panel">
-            <div className="row-between">
-              <span className="result-action">{t(localizeAction(result.data.action))}</span>
+          <section className="panel" aria-live="polite">
+            <div className="panel-head">
+              <div>
+                <div className="row">
+                  <span className="pill teal">{t(localizeAction(result.data.action))}</span>
+                  {result.data.pending_confirmation ? (
+                    <span className="pill warn">
+                      <HelpCircle size={14} aria-hidden="true" />
+                      Needs confirmation
+                    </span>
+                  ) : match ? (
+                    <span className="pill good">
+                      <CheckCircle2 size={14} aria-hidden="true" />
+                      {t("matchLabel")}
+                    </span>
+                  ) : (
+                    <span className="pill danger">
+                      <AlertCircle size={14} aria-hidden="true" />
+                      {t("mismatchLabel")}
+                    </span>
+                  )}
+                </div>
+                <p className="item-title" style={{ marginTop: "0.75rem", fontSize: "1.2rem" }}>
+                  {result.data.reply_text || "—"}
+                </p>
+              </div>
               <span className="timeline-time">
                 {result.kind === "audio" ? t("syntheticClip") : t("phraseLab")} · {formatDateTime(new Date(), effective)}
               </span>
             </div>
-            <p className="result-reply">{result.data.reply_text || "—"}</p>
 
-            <div className="reply-meta-grid">
-              <div className="meta-cell">
-                <strong>{t("expectedAction")}</strong>
-                {t(localizeAction(result.expected))}
+            <div className="pipeline-steps">
+              <div className="pipeline-step">
+                <p className="eyebrow">1. SOS Check</p>
+                <p className="item-title">{result.data.action === "sos" ? "Triggered" : "Clear"}</p>
               </div>
-              <div className="meta-cell">
-                <strong>{t("transcriptUsed")}</strong>
-                {result.transcript || "—"}
+              <div className="pipeline-step">
+                <p className="eyebrow">2. {t("voiceLabel")}</p>
+                <p className="item-title">{result.data.voice_label || "unverified"}</p>
               </div>
-              <div className="meta-cell">
-                <strong>{t("voiceLabel")}</strong>
-                {result.data.voice_label || "—"}
+              <div className="pipeline-step">
+                <p className="eyebrow">3. {t("expectedAction")}</p>
+                <p className="item-title">{t(localizeAction(result.expected))}</p>
               </div>
-              <div className="meta-cell">
-                <strong>{t("confidenceLabel")}</strong>
-                {result.data.pipeline?.recognition_confidence !== undefined
-                  ? `${Math.round(Number(result.data.pipeline.recognition_confidence) * 100)}%`
-                  : "—"}
+              <div className="pipeline-step">
+                <p className="eyebrow">4. {t("confidenceLabel")}</p>
+                <p className="item-title">
+                  {result.data.pipeline?.recognition_confidence !== undefined
+                    ? `${Math.round(Number(result.data.pipeline.recognition_confidence) * 100)}%`
+                    : "—"}
+                </p>
               </div>
             </div>
 
-            {!result.data.pending_confirmation && (
-              <span className={`result-match ${match ? "good" : "bad"}`}>
-                {match ? `✓ ${t("matchLabel")}` : `• ${t("mismatchLabel")}`}
-              </span>
-            )}
-
             {result.data.confidence_note && (
-              <p className="small-text muted" style={{ marginTop: "0.45rem" }}>
+              <p className="small-text muted" style={{ marginTop: "0.75rem" }}>
                 {result.data.confidence_note}
               </p>
             )}
 
             {result.data.pending_confirmation && (
-              <div className="pending-test">
+              <div className="item-card" style={{ marginTop: "0.9rem", borderColor: "var(--primary)" }}>
                 <p className="item-title">{t("confirmationTitle")}</p>
                 <p className="small-text" style={{ marginTop: "0.25rem" }}>
                   {result.data.pending_confirmation.question}
@@ -304,7 +325,9 @@ export default function TestLab() {
 
             <details style={{ marginTop: "0.8rem" }}>
               <summary className="link-button">{t("rawJson")}</summary>
-              <pre className="raw-json">{JSON.stringify(result.data, null, 2)}</pre>
+              <pre className="mono" style={{ marginTop: "0.5rem", whiteSpace: "pre-wrap" }}>
+                {JSON.stringify(result.data, null, 2)}
+              </pre>
             </details>
 
             <div className="form-actions">
@@ -323,7 +346,7 @@ export default function TestLab() {
             </div>
           </div>
           <p className="field-label" style={{ marginBottom: "0.4rem" }}>{t("confidenceLabel")}</p>
-          <div className="row" style={{ marginBottom: "0.8rem" }}>
+          <div className="row" style={{ marginBottom: "0.9rem" }}>
             {CONFIDENCES.map((option) => (
               <button
                 key={option.key}
@@ -336,16 +359,18 @@ export default function TestLab() {
             ))}
           </div>
 
-          <div className="phrases-grid">
+          <div className="scenario-grid">
             {PHRASES.map((phrase) => (
-              <div className="phrase-card" key={phrase.id}>
-                <p className="phrase-text" lang={phrase.language === "auto" ? undefined : phrase.language}>
-                  {phrase.text}
-                </p>
-                <p className="phrase-expected">
-                  {t("expectedAction")}: {t(localizeAction(expectedFor(phrase, confidence)))}
-                </p>
-                <div className="row" style={{ marginTop: "0.35rem" }}>
+              <div className="scenario-card" key={phrase.id}>
+                <div>
+                  <p className="scenario-text" lang={phrase.language === "auto" ? undefined : phrase.language}>
+                    {phrase.text}
+                  </p>
+                  <p className="item-meta" style={{ marginTop: "0.3rem" }}>
+                    {t("expectedAction")}: {t(localizeAction(expectedFor(phrase, confidence)))}
+                  </p>
+                </div>
+                <div className="row-between">
                   <span className="pill">{phrase.language}</span>
                   <button
                     type="button"
@@ -353,6 +378,7 @@ export default function TestLab() {
                     disabled={busyKey === phrase.id}
                     onClick={() => sendPhrase(phrase)}
                   >
+                    <Play size={14} aria-hidden="true" />
                     {busyKey === phrase.id ? t("processing") : t("sendPhrase")}
                   </button>
                 </div>
@@ -368,39 +394,49 @@ export default function TestLab() {
               <p className="panel-intro">{t("audioLabHint")}</p>
             </div>
           </div>
-          <p className="empty-state" style={{ textAlign: "left", marginBottom: "0.8rem" }}>
+          <p className="small-text muted" style={{ marginBottom: "0.8rem" }}>
             {t("testDisclaimer")}
           </p>
 
           {samplesLoading ? (
-            <p className="empty-state">{t("loading")}</p>
-          ) : sampleError ? (
-            <p className="empty-state">{sampleError}</p>
-          ) : samples.length === 0 ? (
-            <p className="empty-state">{t("noAudioSamples")}</p>
-          ) : (
             <div className="stack-sm">
+              <div className="skeleton skeleton-card" />
+              <div className="skeleton skeleton-card" />
+            </div>
+          ) : sampleError ? (
+            <div className="empty-state-box">
+              <Volume2 size={24} aria-hidden="true" />
+              <p>{sampleError}</p>
+            </div>
+          ) : samples.length === 0 ? (
+            <div className="empty-state-box">
+              <Volume2 size={24} aria-hidden="true" />
+              <p>{t("noAudioSamples")}</p>
+            </div>
+          ) : (
+            <div className="scenario-grid">
               {samples.map((clip) => (
-                <div className="item-card" key={clip.id || clip.file}>
-                  <div className="row-between">
-                    <div>
+                <div className="scenario-card" key={clip.id || clip.file}>
+                  <div>
+                    <div className="row-between">
                       <p className="item-title">{localizedLabel(clip.label, effective) || clip.file}</p>
-                      <p className="item-meta">{clip.description || ""}</p>
+                      <span className="pill teal">{t("syntheticClip")}</span>
                     </div>
-                    <span className="pill teal">{t("syntheticClip")}</span>
+                    <p className="item-meta">{clip.description || ""}</p>
+                    <p className="item-meta" style={{ marginTop: "0.35rem" }}>
+                      {t("transcriptUsed")}: {clip.transcript || "—"} · {t("expectedAction")}:{" "}
+                      {t(localizeAction(clip.expected_action || "smalltalk_calm"))}
+                    </p>
                   </div>
-                  <p className="item-meta" style={{ marginTop: "0.35rem" }}>
-                    {t("transcriptUsed")}: {clip.transcript || "—"} · {t("expectedAction")}:{" "}
-                    {t(localizeAction(clip.expected_action || "smalltalk_calm"))}
-                  </p>
-                  <div className="row" style={{ marginTop: "0.45rem" }}>
-                    <audio controls preload="none" src={`/samples/${clip.file}`} />
+                  <div className="stack-sm">
+                    <audio controls preload="none" src={`/samples/${clip.file}`} style={{ width: "100%", height: 36 }} />
                     <button
                       type="button"
                       className="button small"
                       disabled={busyKey === (clip.id || clip.file)}
                       onClick={() => sendClip(clip)}
                     >
+                      <Play size={14} aria-hidden="true" />
                       {busyKey === (clip.id || clip.file) ? t("processing") : t("sendClip")}
                     </button>
                   </div>
@@ -412,7 +448,7 @@ export default function TestLab() {
 
         <section className="panel">
           <h2>{t("safetyChecklist")}</h2>
-          <ol className="checklist">
+          <ol style={{ marginTop: "0.6rem", paddingLeft: "1.25rem", display: "grid", gap: "0.4rem" }}>
             <li>{t("safetyCheck1")}</li>
             <li>{t("safetyCheck2")}</li>
             <li>{t("safetyCheck3")}</li>

@@ -1,11 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  CheckCircle2,
+  Contrast,
+  History,
+  LayoutDashboard,
+  MessageSquareQuote,
+  Mic,
+  Pill,
+  RefreshCw,
+  ShieldCheck,
+  Sliders,
+  Sun,
+  Users,
+} from "lucide-react";
 import { api } from "../api";
 import Brand from "../components/Brand";
 import ErrorBanner from "../components/ErrorBanner";
 import LanguagePicker from "../components/LanguagePicker";
 import { LlmBadge, UpdateBadge, VoiceBadge } from "../components/StatusBadges";
 import { useLanguage } from "../LanguageContext";
+import { useTheme } from "../ThemeContext";
 import ContactsTab from "./caregiver/ContactsTab";
 import MedicinesTab from "./caregiver/MedicinesTab";
 import OverviewTab from "./caregiver/OverviewTab";
@@ -17,19 +32,20 @@ import UpdatesTab from "./caregiver/UpdatesTab";
 import VoiceGuardTab from "./caregiver/VoiceGuardTab";
 
 const TABS = [
-  { id: "overview", key: "overview" },
-  { id: "setup", key: "setup" },
-  { id: "medicines", key: "medicines" },
-  { id: "contacts", key: "contacts" },
-  { id: "topics", key: "sensitiveAnswers" },
-  { id: "rules", key: "rules" },
-  { id: "voice", key: "voiceGuard" },
-  { id: "timeline", key: "timeline" },
-  { id: "updates", key: "updates" },
+  { id: "overview", key: "overview", icon: LayoutDashboard },
+  { id: "setup", key: "setup", icon: Sliders },
+  { id: "medicines", key: "medicines", icon: Pill },
+  { id: "contacts", key: "contacts", icon: Users },
+  { id: "topics", key: "sensitiveAnswers", icon: MessageSquareQuote },
+  { id: "rules", key: "rules", icon: ShieldCheck },
+  { id: "voice", key: "voiceGuard", icon: Mic },
+  { id: "timeline", key: "timeline", icon: History },
+  { id: "updates", key: "updates", icon: RefreshCw },
 ];
 
 export default function Caregiver() {
   const { t } = useLanguage();
+  const { theme, toggleTheme } = useTheme();
   const [config, setConfig] = useState(null);
   const [dashboard, setDashboard] = useState(null);
   const [updates, setUpdates] = useState(null);
@@ -204,54 +220,72 @@ export default function Caregiver() {
   };
 
   return (
-    <div className="caregiver-page">
-      <header className="caregiver-header">
-        <Brand />
-        <div className="caregiver-header-actions">
+    <div className="dashboard-shell">
+      <header className="topbar">
+        <Brand small />
+        <div className="topbar-meta">
+          <LlmBadge llm={config?.llm} />
+          <VoiceBadge health={config?.voice_guard} />
+          <UpdateBadge update={updates} />
+          <button
+            type="button"
+            className="button small quiet"
+            onClick={toggleTheme}
+            aria-pressed={theme === "high-contrast"}
+            aria-label={theme === "high-contrast" ? "Switch to calm light theme" : "Switch to high-contrast theme"}
+          >
+            {theme === "high-contrast" ? <Sun size={16} aria-hidden="true" /> : <Contrast size={16} aria-hidden="true" />}
+            <span>{theme === "high-contrast" ? "Light" : "High contrast"}</span>
+          </button>
           <LanguagePicker compact />
-          <Link className="subtle-link" to="/">
+          <Link className="subtle-link" to="/test">
+            {t("testMode")}
+          </Link>
+          <Link className="button small ghost" to="/">
             {t("backToPatient")}
           </Link>
         </div>
       </header>
 
-      <section className="caregiver-hero">
-        <div>
-          <h1>{t("caregiverTitle")}</h1>
-          <p>{t("caregiverSubtitle")}</p>
-        </div>
-        <div className="hero-badges">
-          <LlmBadge llm={config?.llm} />
-          <VoiceBadge health={config?.voice_guard} />
-          <UpdateBadge update={updates} />
-        </div>
-      </section>
+      <div className="dashboard-body">
+        <nav className="sidebar-nav" aria-label={t("caregiverTitle")}>
+          {TABS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`nav-tab ${tab === item.id ? "active" : ""}`}
+                aria-current={tab === item.id ? "page" : undefined}
+                onClick={() => setTab(item.id)}
+              >
+                <Icon size={18} aria-hidden="true" />
+                <span>{t(item.key)}</span>
+              </button>
+            );
+          })}
+        </nav>
 
-      <nav className="caregiver-nav" aria-label={t("caregiverTitle")}>
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={tab === item.id ? "active" : ""}
-            aria-current={tab === item.id ? "page" : undefined}
-            onClick={() => setTab(item.id)}
-          >
-            {t(item.key)}
-          </button>
-        ))}
-      </nav>
+        <main className="dashboard-main">
+          <ErrorBanner message={error} onRetry={refreshAll} />
+          {loading && !config && !dashboard ? (
+            <section className="panel stack-sm">
+              <div className="skeleton skeleton-line" style={{ width: "40%" }} />
+              <div className="skeleton skeleton-card" />
+              <div className="skeleton skeleton-card" />
+            </section>
+          ) : (
+            renderTab()
+          )}
+        </main>
+      </div>
 
-      <main className="caregiver-main">
-        {notice && <div className="notice-bar">{notice}</div>}
-        <ErrorBanner message={error} onRetry={refreshAll} />
-        {loading && !config && !dashboard ? (
-          <section className="panel">
-            <p className="empty-state">{t("loading")}</p>
-          </section>
-        ) : (
-          renderTab()
-        )}
-      </main>
+      {notice && (
+        <div className="toast" role="status" aria-live="polite">
+          <CheckCircle2 size={18} aria-hidden="true" />
+          <span>{notice}</span>
+        </div>
+      )}
     </div>
   );
 }

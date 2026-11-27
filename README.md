@@ -187,3 +187,30 @@ The backend tests cover SOS priority, multilingual intent handling, YES/NO
 confirmation, unknown-voice handling, model-load fallback, caregiver rules,
 database-backed medicine answers, dashboard/alerts, configuration updates, and
 Voice Guard enrollment/drift behavior.
+
+## Screens
+
+- **Patient screen (`/`):** High-contrast, distraction-free companion view with a
+  large circular Talk button (distinct idle, listening, thinking, and speaking
+  states), 32px+ reply card, press-and-hold (1 second) SOS button with a
+  progress ring, subtle status badges (language, mic, Voice Guard, offline LLM),
+  and large YES/NO confirmation buttons that accept both tap and spoken
+  (`yes`/`haan`/`houdu`/`aam`, `no`/`nahi`/`illa`/`alla`) responses.
+- **Caregiver dashboard (`/caregiver`):** Responsive sidebar/tab layout with a
+  light and high-contrast theme toggle (applied across both caregiver and
+  patient views), daily summary cards, SOS/medical alert banners, timeline with
+  action icons, guided 3-phrase voice enrollment wizard with live audio level
+  meter, Voice Guard sparkline & drift card, and toast save confirmations.
+- **Test mode (`/test`):** Card grid of multilingual scenarios and synthetic
+  audio clips with a 4-step pipeline readout (SOS check, voice label, expected
+  action, confidence) and pass/needs-confirmation badges.
+
+## Known limitations
+
+- Browser `SpeechRecognition` (Web Speech API) is supported primarily in
+  Chromium-based browsers; other browsers automatically fall back to the typed
+  input box with a friendly notice.
+- Voice matching can be less accurate for short phrases, accents, and changing
+  voices. When unsure, Stelly asks for a YES/NO confirmation before acting.
+- Calls and SOS alerts are simulated and logged in SQLite; Stelly does not place
+  real phone calls or contact emergency services.

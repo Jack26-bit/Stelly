@@ -1,38 +1,124 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { AlertTriangle, Check, Globe, Keyboard, Loader2, Mic, Send, Square, Volume2, X } from "lucide-react";
 import { api, confirmAction, interact } from "../api";
 import Brand from "../components/Brand";
 import ErrorBanner from "../components/ErrorBanner";
 import LanguagePicker from "../components/LanguagePicker";
+import { LlmBadge, VoiceBadge } from "../components/StatusBadges";
+import { LANGUAGE_OPTIONS } from "../i18n";
 import { useLanguage } from "../LanguageContext";
 import { speak, stopSpeaking } from "../speech";
 import { usePatientRecorder } from "../usePatientRecorder";
 
-function MicIcon() {
+const SOS_HOLD_MS = 1000;
+const SOS_CLIENT_TERMS = [
+  "sos", "help", "help me", "emergency", "bachao", "madad",
+  "बचाओ", "मदद", "ಸಹಾಯ", "ಕಾಪಾಡಿ", "உதவி", "காப்பாற்று",
+];
+
+function looksLikeSos(text) {
+  const lower = (text || "").trim().toLowerCase();
+  return SOS_CLIENT_TERMS.some((term) => lower.includes(term));
+}
+
+function SosHoldButton({ onTrigger, disabled, label, hint, holdHint }) {
+  const [holding, setHolding] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const rafRef = useRef(null);
+  const startRef = useRef(0);
+  const firedRef = useRef(false);
+
+  const cancelHold = useCallback(() => {
+    setHolding(false);
+    setProgress(0);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+  }, []);
+
+  useEffect(() => cancelHold, [cancelHold]);
+
+  const startHold = useCallback(() => {
+    if (disabled || holding) return;
+    firedRef.current = false;
+    setHolding(true);
+    startRef.current = performance.now();
+    const tick = (now) => {
+      const pct = Math.min(1, (now - startRef.current) / SOS_HOLD_MS);
+      setProgress(pct);
+      if (pct >= 1) {
+        firedRef.current = true;
+        cancelHold();
+        onTrigger();
+        return;
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  }, [cancelHold, disabled, holding, onTrigger]);
+
+  const circumference = 2 * Math.PI * 16;
+  const dashOffset = circumference * (1 - progress);
+
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="mic-icon">
-      <path
-        d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"
-        fill="currentColor"
-      />
-      <path
-        d="M5.5 11.5a.9.9 0 0 1 1.8 0 4.7 4.7 0 0 0 9.4 0 .9.9 0 1 1 1.8 0 6.5 6.5 0 0 1-5.6 6.4V21h-1.8v-3.1a6.5 6.5 0 0 1-5.6-6.4Z"
-        fill="currentColor"
-      />
-    </svg>
+    <div className="sos-hold-wrap">
+      <button
+        type="button"
+        className={`sos-button ${holding ? "holding" : ""}`}
+        disabled={disabled}
+        aria-label={`${label} — ${holdHint}`}
+        onPointerDown={startHold}
+        onPointerUp={cancelHold}
+        onPointerLeave={cancelHold}
+        onPointerCancel={cancelHold}
+        onKeyDown={(e) => {
+          if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+            e.preventDefault();
+            startHold();
+          }
+        }}
+        onKeyUp={(e) => {
+          if (e.key === " " || e.key === "Enter") {
+            e.preventDefault();
+            if (!firedRef.current) cancelHold();
+          }
+        }}
+      >
+        <svg className="sos-ring" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="4" />
+          <circle
+            cx="20"
+            cy="20"
+            r="16"
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+          />
+        </svg>
+        <AlertTriangle size={24} aria-hidden="true" />
+        <span className="sos-button-text">
+          <strong>{label}</strong>
+          <span>{holding ? holdHint : hint}</span>
+        </span>
+      </button>
+    </div>
   );
 }
 
 export default function Patient() {
   const { language, t } = useLanguage();
   const [greeting, setGreeting] = useState("");
+  const [greetingLoading, setGreetingLoading] = useState(true);
   const [reply, setReply] = useState(null);
   const [pending, setPending] = useState(null);
   const [transient, setTransient] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [offline, setOffline] = useState(false);
-  const [status, setStatus] = useState("idle");
+  const [status, setStatus] = useState("idle"); // idle | listening | thinking | speaking | confirm
   const [typedOpen, setTypedOpen] = useState(false);
   const [typedText, setTypedText] = useState("");
   const [heard, setHeard] = useState("");
@@ -49,10 +135,14 @@ export default function Patient() {
     noticeTimer.current = setTimeout(() => setNotice(""), 6000);
   }, []);
 
-  useEffect(() => stopSpeaking, []);
+  useEffect(() => () => {
+    stopSpeaking();
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+  }, []);
 
   useEffect(() => {
     let alive = true;
+    setGreetingLoading(true);
     const query = language === "auto" ? "" : `?language=${encodeURIComponent(language)}`;
     api
       .get(`/api/greeting${query}`)
@@ -61,6 +151,9 @@ export default function Patient() {
       })
       .catch(() => {
         if (alive) setOffline(true);
+      })
+      .finally(() => {
+        if (alive) setGreetingLoading(false);
       });
     return () => {
       alive = false;
@@ -82,7 +175,6 @@ export default function Patient() {
     loadConfig();
   }, [loadConfig]);
 
-  // Poll the config hash every ten minutes, as required for local updates.
   useEffect(() => {
     const timer = setInterval(async () => {
       try {
@@ -99,6 +191,17 @@ export default function Patient() {
     return () => clearInterval(timer);
   }, [loadConfig, showNotice, t]);
 
+  const speakReply = useCallback((text, lang, nextPending) => {
+    if (!text) {
+      setStatus(nextPending ? "confirm" : "idle");
+      return;
+    }
+    speak(text, lang, {
+      onStart: () => setStatus("speaking"),
+      onEnd: () => setStatus(nextPending ? "confirm" : "idle"),
+    });
+  }, []);
+
   const handleResponse = useCallback(
     (data) => {
       setError("");
@@ -112,59 +215,69 @@ export default function Patient() {
       }
       setReply(data);
       setTransient("");
-      if (data.pending_confirmation) {
-        setPending(data.pending_confirmation);
-        setStatus("confirm");
-      } else {
-        setPending(null);
-        setStatus("idle");
-      }
-      if (data.reply_text) speak(data.reply_text, data.reply_language || language);
+      const nextPending = data.pending_confirmation || null;
+      setPending(nextPending);
       if (data.action === "sos") {
         setSosFlash(true);
         showNotice(t("sosSent"));
       }
+      if (data.reply_text) {
+        speakReply(data.reply_text, data.reply_language || language, nextPending);
+      } else {
+        setStatus(nextPending ? "confirm" : "idle");
+      }
     },
-    [language, showNotice, t],
+    [language, showNotice, speakReply, t],
   );
 
-  const onUtterance = useCallback(
-    async ({ transcript, confidence, audio }) => {
-      setStatus("processing");
+  const submitUtterance = useCallback(
+    async ({ transcript, confidence, audio, inputMode }) => {
+      stopSpeaking();
+      setStatus("thinking");
       setError("");
       setTransient("");
       setHeard(transcript);
       try {
-        const data = await interact({
-          transcript,
-          confidence,
-          language,
-          audio,
-          input_mode: "voice",
-          source: "patient",
-        });
+        let data;
+        if (pending && !looksLikeSos(transcript)) {
+          data = await confirmAction(pending.id, transcript, language);
+        } else {
+          data = await interact({
+            transcript,
+            confidence,
+            language,
+            audio,
+            input_mode: inputMode,
+            source: "patient",
+          });
+        }
         handleResponse(data);
       } catch {
-        setStatus("idle");
+        setStatus(pending ? "confirm" : "idle");
         setError(t("noServer"));
         setOffline(true);
       }
     },
-    [handleResponse, language, t],
+    [handleResponse, language, pending, t],
+  );
+
+  const onUtterance = useCallback(
+    ({ transcript, confidence, audio }) =>
+      submitUtterance({ transcript, confidence, audio, inputMode: "voice" }),
+    [submitUtterance],
   );
 
   const onTimeout = useCallback(() => {
-    setStatus("idle");
     const message = t("timeoutMessage");
     setTransient(message);
     setReply(null);
     setPending(null);
-    speak(message, language === "auto" ? "en-IN" : language);
-  }, [language, t]);
+    speakReply(message, language === "auto" ? "en-IN" : language, null);
+  }, [language, speakReply, t]);
 
   const onError = useCallback(
     (code) => {
-      setStatus("idle");
+      setStatus(pending ? "confirm" : "idle");
       setTypedOpen(true);
       setError(
         code === "mic_denied"
@@ -174,14 +287,14 @@ export default function Patient() {
             : t("micError"),
       );
     },
-    [t],
+    [pending, t],
   );
 
   const onUnsupported = useCallback(() => {
-    setStatus("idle");
+    setStatus(pending ? "confirm" : "idle");
     setTypedOpen(true);
     setError(t("micUnsupported"));
-  }, [t]);
+  }, [pending, t]);
 
   const recorder = usePatientRecorder({
     language,
@@ -192,7 +305,7 @@ export default function Patient() {
   });
 
   const startTalking = async () => {
-    if (status === "processing" || pending) return;
+    if (status === "thinking") return;
     stopSpeaking();
     setError("");
     setTransient("");
@@ -212,45 +325,26 @@ export default function Patient() {
   const sendTyped = async (event) => {
     event.preventDefault();
     const text = typedText.trim();
-    if (!text || pending || status === "processing") return;
+    if (!text || status === "thinking") return;
     setTypedText("");
-    setStatus("processing");
-    setError("");
-    setTransient("");
-    setHeard(text);
-    try {
-      const data = await interact({
-        transcript: text,
-        confidence: null,
-        language,
-        input_mode: "typed",
-        source: "patient",
-      });
-      handleResponse(data);
-    } catch {
-      setStatus("idle");
-      setError(t("noServer"));
-      setOffline(true);
-    }
+    await submitUtterance({ transcript: text, confidence: null, audio: null, inputMode: "typed" });
   };
 
   const answer = async (value) => {
-    if (!pending) return;
-    setStatus("processing");
+    if (!pending || status === "thinking") return;
+    stopSpeaking();
+    setStatus("thinking");
     setError("");
     try {
       const data = await confirmAction(pending.id, value, language);
-      setPending(null);
-      setReply(data);
-      setStatus("idle");
-      if (data.reply_text) speak(data.reply_text, data.reply_language || language);
+      handleResponse(data);
     } catch {
       setStatus("confirm");
       setError(t("noServer"));
     }
   };
 
-  const triggerSos = async () => {
+  const triggerSos = useCallback(async () => {
     if (sosBusy) return;
     setSosBusy(true);
     setError("");
@@ -271,7 +365,7 @@ export default function Patient() {
     } finally {
       setSosBusy(false);
     }
-  };
+  }, [handleResponse, language, sosBusy, t]);
 
   const primary =
     config?.contacts?.find((contact) => contact.is_primary) || config?.contacts?.[0] || null;
@@ -282,14 +376,33 @@ export default function Patient() {
     greeting ||
     (status === "listening" ? t("listening") : t("tapToTalk"));
 
+  const talkState = recorder.recording
+    ? "listening"
+    : status === "thinking"
+      ? "thinking"
+      : status === "speaking"
+        ? "speaking"
+        : "idle";
+
   const statusText =
-    status === "listening"
+    talkState === "listening"
       ? `${t("listening")} ${recorder.elapsed || 0}s`
-      : status === "processing"
+      : talkState === "thinking"
         ? t("processing")
-        : pending
-          ? t("askYesNo")
-          : t("tapToTalk");
+        : talkState === "speaking"
+          ? t("replyLabel")
+          : pending
+            ? t("askYesNo")
+            : t("tapToTalk");
+
+  const voiceScore = reply?.voice_guard?.score;
+  const confScore = reply?.pipeline?.recognition_confidence;
+  const shownPct =
+    typeof voiceScore === "number"
+      ? Math.round(voiceScore * 100)
+      : typeof confScore === "number"
+        ? Math.round(confScore * 100)
+        : null;
 
   return (
     <div className={`patient-page ${sosFlash ? "sos-flash" : ""}`}>
@@ -303,18 +416,49 @@ export default function Patient() {
         </div>
       </header>
 
-      {offline && <ErrorBanner message={t("offlineBanner")} onRetry={loadConfig} />}
+      <div className="patient-status-row" aria-label="Status">
+        <span className="badge">
+          <Globe size={14} aria-hidden="true" />
+          {t((LANGUAGE_OPTIONS.find((opt) => opt.code === language) || LANGUAGE_OPTIONS[0]).labelKey)}
+        </span>
+        {recorder.recording && (
+          <span className="badge badge-good">
+            <Mic size={14} aria-hidden="true" />
+            {t("listening")}
+          </span>
+        )}
+        <VoiceBadge health={config?.voice_guard} />
+        <LlmBadge llm={config?.llm} />
+      </div>
+
+      {offline && (
+        <div style={{ maxWidth: 720, width: "100%", margin: "0.75rem auto 0" }}>
+          <ErrorBanner message={t("offlineBanner")} onRetry={loadConfig} />
+        </div>
+      )}
 
       <main className="patient-main">
         <section className={`reply-card ${reply?.action === "sos" ? "sos-reply" : ""}`}>
           <p className="eyebrow">{t("replyLabel")}</p>
-          <p className="reply-text" aria-live="polite" data-action={reply?.action || ""}>
-            {displayText}
-          </p>
-          {heard && !pending && <p className="heard-line">{t("transcriptLabel")}: {heard}</p>}
+          {greetingLoading && !reply && !transient ? (
+            <div style={{ marginTop: "0.75rem" }}>
+              <div className="skeleton skeleton-line" style={{ width: "80%", margin: "0 auto 0.5rem" }} />
+              <div className="skeleton skeleton-line" style={{ width: "55%", margin: "0 auto" }} />
+            </div>
+          ) : (
+            <p className="reply-text" aria-live="polite" data-action={reply?.action || ""}>
+              {displayText}
+            </p>
+          )}
+          {heard && !pending && (
+            <p className="heard-line">
+              {t("transcriptLabel")}: {heard}
+            </p>
+          )}
           {reply?.voice_label && reply.voice_label !== "unverified" && (
             <span className="reply-voice">
-              {t("voiceLabel")}: {reply.voice_label} · {Math.round(reply.pipeline?.confidence_threshold * 100)}%
+              {t("voiceLabel")}: {reply.voice_label}
+              {shownPct !== null ? ` · ${shownPct}%` : ""}
             </span>
           )}
           {notice && <p className="soft-notice">{notice}</p>}
@@ -328,17 +472,21 @@ export default function Patient() {
               <button
                 type="button"
                 className="confirm-button yes"
-                disabled={status === "processing"}
+                disabled={status === "thinking"}
+                aria-label={pending.yes_label || t("yes")}
                 onClick={() => answer(true)}
               >
+                <Check size={24} aria-hidden="true" />
                 {pending.yes_label || t("yes")}
               </button>
               <button
                 type="button"
                 className="confirm-button no"
-                disabled={status === "processing"}
+                disabled={status === "thinking"}
+                aria-label={pending.no_label || t("no")}
                 onClick={() => answer(false)}
               >
+                <X size={24} aria-hidden="true" />
                 {pending.no_label || t("no")}
               </button>
             </div>
@@ -346,31 +494,45 @@ export default function Patient() {
         )}
 
         <section className="voice-panel">
-          <div className={`talk-orbit ${recorder.recording ? "live" : ""}`}>
+          <div className={`talk-orbit state-${talkState}`}>
             <button
               type="button"
-              className={`talk-button ${recorder.recording ? "recording" : ""}`}
+              className={`talk-button state-${talkState}`}
               onClick={toggleTalk}
-              disabled={status === "processing" || Boolean(pending)}
+              disabled={status === "thinking"}
               aria-label={recorder.recording ? t("stop") : t("talk")}
               aria-pressed={recorder.recording}
             >
-              <MicIcon />
-              <span>{recorder.recording ? t("stop") : t("talk")}</span>
+              {talkState === "listening" ? (
+                <Square size={44} aria-hidden="true" />
+              ) : talkState === "thinking" ? (
+                <Loader2 size={44} aria-hidden="true" />
+              ) : talkState === "speaking" ? (
+                <Volume2 size={44} aria-hidden="true" />
+              ) : (
+                <Mic size={48} aria-hidden="true" />
+              )}
+              <span className="talk-button-label">
+                {talkState === "listening"
+                  ? t("stop")
+                  : talkState === "thinking"
+                    ? t("processing")
+                    : t("talk")}
+              </span>
+              {talkState === "listening" && (
+                <span className="talk-button-sub">{recorder.elapsed || 0}s</span>
+              )}
             </button>
           </div>
-          <p className={`talk-status ${recorder.recording ? "live" : ""}`}>{statusText}</p>
+          <p className={`talk-status ${talkState === "listening" ? "live" : ""}`}>{statusText}</p>
           {recorder.interim && <p className="interim-line">{recorder.interim}</p>}
-          <p className="listen-hint">{t("listenHint")}</p>
-          <button
-            type="button"
-            className="sos-button"
-            onClick={triggerSos}
+          <SosHoldButton
+            onTrigger={triggerSos}
             disabled={sosBusy}
-          >
-            <strong>{t("sos")}</strong>
-            <span>{t("sosHint")}</span>
-          </button>
+            label={t("sos")}
+            hint={t("sosHint")}
+            holdHint="Hold 1s for SOS"
+          />
         </section>
 
         <section className="typed-panel">
@@ -379,6 +541,7 @@ export default function Patient() {
             className="link-button"
             onClick={() => setTypedOpen((open) => !open)}
           >
+            <Keyboard size={18} aria-hidden="true" />
             {t("typeInstead")}
           </button>
           {typedOpen && (
@@ -394,7 +557,12 @@ export default function Patient() {
                 autoComplete="off"
                 maxLength={600}
               />
-              <button type="submit" className="button send-button" disabled={!!pending}>
+              <button
+                type="submit"
+                className="button send-button"
+                disabled={status === "thinking"}
+              >
+                <Send size={18} aria-hidden="true" />
                 {t("send")}
               </button>
             </form>

@@ -10,7 +10,10 @@ function pickVoice(synth, lang) {
 }
 
 export function speak(text, language, options = {}) {
-  if (!text || typeof window === "undefined" || !window.speechSynthesis) return;
+  if (!text || typeof window === "undefined" || !window.speechSynthesis) {
+    options.onEnd?.();
+    return;
+  }
   const synth = window.speechSynthesis;
   try {
     synth.cancel();
@@ -20,9 +23,13 @@ export function speak(text, language, options = {}) {
     utterance.pitch = 1;
     const voice = pickVoice(synth, utterance.lang);
     if (voice) utterance.voice = voice;
+    utterance.onstart = () => options.onStart?.();
+    utterance.onend = () => options.onEnd?.();
+    utterance.onerror = () => options.onEnd?.();
     synth.speak(utterance);
   } catch {
     // Speech is an enhancement; the on-screen text is the source of truth.
+    options.onEnd?.();
   }
 }
 

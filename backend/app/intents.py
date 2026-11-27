@@ -42,8 +42,8 @@ MEDICINE_TERMS = (
     "taken my medicine", "medicine togondidini", "togondidini", "togondiddini",
     "dawa", "dawai", "dava", "goli", "davai", "medicine liya", "dawa liya",
     "दवा", "दवाई", "गोली", "दवाइयाँ", "औषध", "दवा ली",
-    "aushadha", "aushadha", "matre", "maddu", "dava", "davа",
-    "ಔಷಧ", "ಔಷಧಿ", "ಮಾತ್ರೆ", "ಮದ್ದು", "ದವಾ",
+    "aushadha", "matre", "maddu", "dava", "gulige",
+    "ಔಷಧ", "ಔಷಧಿ", "ಮಾತ್ರೆ", "ಮದ್ದು", "ದವಾ", "ಗುಳಿಗೆ", "ಗುಳಿಗೆಗಳು", "ದವಾಯಿ",
     "marundhu", "marunthu", "mathirai", "maathirai", "marundhu saapten",
     "மருந்து", "மாத்திரை", "மருந்துகள்",
 )
@@ -51,17 +51,18 @@ MEDICINE_TERMS = (
 CALL_TERMS = (
     "call", "phone", "ring", "dial", "speak to", "talk to", "reach",
     "call karo", "phone karo", "baat karao", "baat karo", "call pannu",
-    "phone pannu", "call maadu", "phone maadu", "kare maadu", "matadisu",
-    "फ़ोन", "फोन", "कॉल", "बात करो", "बात कराओ", "मिलाओ",
-    "ಕರೆ", "ಫೋನ್", "ಕಾಲ್", "ಮಾತಾಡಿಸು", "ಕರೆ ಮಾಡು",
-    "அழை", "கூப்பிடு", "பேச", "போன்", "கால்",
+    "phone pannu", "phone podu", "call maadu", "phone maadu", "kare maadu", "matadisu",
+    "फ़ोन", "फोन", "कॉल", "बात करो", "बात कराओ", "मिलाओ", "कॉल लगा", "फोन मिला",
+    "ಕರೆ", "ಫೋನ್", "ಕಾಲ್", "ಮಾತಾಡಿಸು", "ಕರೆ ಮಾಡು", "ಮಾತಾಡ", "ಮಾತನಾಡ", "ಫೋನ್ ಹಚ್ಚ", "ಫೋನ್ ಮಾಡು",
+    "அழை", "கூப்பிடு", "பேச", "பேசணும்", "போன்", "கால்", "போன் பண்ணு", "போன் போடு",
 )
 
 REMINDER_TERMS = (
-    "remind", "reminder", "remind me", "set a reminder", "yaad dila",
-    "yaad dilana", "yaad dilao", "nenapu", "nennapu", "nennapisu",
-    "ನೆನಪಿಸು", "ನೆನಪು", "நினைவூட்டு", "ஞாபகம்", "nyabagam", "nenappu",
-    "याद दिला", "याद रखना",
+    "remind", "reminder", "remind me", "set a reminder", "remember to", "wake me", "alarm",
+    "yaad dila", "yaad dilana", "yaad dilao", "nenapu", "nennapu", "nennapisu", "nenapisu",
+    "ನೆನಪಿಸು", "ನೆನಪು", "ಅಲಾರಾಂ", "ಅಲಾರಂ",
+    "நினைவூட்டு", "ஞாபகம்", "அலாரம்", "nyabagam", "nenappu", "ninaivoottu", "ninaivootu",
+    "याद दिला", "याद रखना", "अलार्म",
 )
 
 ORIENTATION_DATE = (
@@ -75,7 +76,8 @@ ORIENTATION_DATE = (
     "இன்று என்ன நாள்", "தேதி", "இன்னைக்கு",
 )
 ORIENTATION_TIME = (
-    "what time", "time is it", "what is the time", "current time", "kitne baje",
+    "what time", "time is it", "what is the time", "current time", "morning or evening",
+    "is it morning", "is it evening", "kitne baje", "kitna baja", "time kya hua",
     "samay kya", "kya samay", "eshtu gante", "yaava samaya", "samaya",
     "enna neram", "neram enna", "mani enna",
     "कितने बजे", "समय", "अभी कितना समय",
@@ -109,10 +111,17 @@ ALERT_TERMS = (
     "तबीयत", "ठीक नहीं", "दर्द", "चक्कर", "बीमार",
     "ಆರೋಗ್ಯ", "ಚೆನ್ನಾಗಿಲ್ಲ", "ನೋವು", "ತಲೆ ನೋವು",
     "உடம்பு", "சுகமில்லை", "வலி", "தலை வலி",
-    "tell ananya", "let ananya know", "inform ananya", "call doctor",
-    "call the doctor", "need doctor", "doctor", "hospital",
-    "ananya ko bata", "ananya ge helu",
-    "ananya kitta sollu", "डॉक्टर", "अस्पताल", "वैद्य", "ಆಸ್ಪತ್ರೆ", "ಮರுத்துவர்",
+    "tell ananya", "let ananya know", "inform ananya", "message ananya", "send a note",
+    "message my caregiver", "note to my caregiver", "notify caregiver", "tell my caregiver",
+    "let my caregiver know", "caregiver ko", "caregiver ge", "caregiver ku",
+    "call doctor", "call the doctor", "need doctor", "doctor", "hospital",
+    "ananya ko bata", "bata do", "inform karo", "message bhejo", "khabar karo",
+    "संदेश भेजो", "खबर करो", "बता दो", "देखभालकर्ता को",
+    "ananya ge helu", "ananya ge tilisu", "tilisu", "ge helu",
+    "ತಿಳಿಸು", "ಆರೈಕೆದಾರರಿಗೆ", "ಮೆಸೇಜ್ ಕಳುಹಿಸು",
+    "ananya kitta sollu", "kitta sollu", "message anuppu",
+    "பராமரிப்பாளருக்கு", "தெரிவி", "தகவல் அனுப்பு", "சொல்லு",
+    "डॉक्टर", "अस्पताल", "वैद्य", "ಆಸ್ಪತ್ರೆ",
     "மருத்துவர்", "மருத்துவமனை",
 )
 
@@ -139,9 +148,9 @@ SMALLTALK_TERMS = (
     "nandri", "i love you", "love you", "i am happy", "i'm happy",
     "lonely", "alone", "scared", "afraid", "anxious", "sad", "missing him",
     "missing her", "akeli", "tanha", "darr", "bhay", "bhayavagide", "bayam",
-    "नमस्ते", "नमस्कार", "धन्यवाद", "अकेली", "डर", "उदास", "ठीक हूँ",
-    "ನಮಸ್ಕಾರ", "ಧನ್ಯವಾದ", "ಒಂಟಿ", "ಭಯ", "ದುಃಖ", "ಚೆನ್ನಾಗಿದ್ದೇನೆ",
-    "வணக்கம்", "நன்றி", "தனியாக", "பயம்", "கவலை", "நல்லா இருக்கேன்",
+    "नमस्ते", "नमस्कार", "धन्यवाद", "अकेली", "डर", "उदास", "ठीक हूँ", "आप कैसे हैं", "कैसी हो", "सुप्रभात", "शुभ प्रभात",
+    "ನಮಸ್ಕಾರ", "ಧನ್ಯವಾದ", "ಒಂಟಿ", "ಭಯ", "ದುಃಖ", "ಚೆನ್ನಾಗಿದ್ದೇನೆ", "ಹೇಗಿದ್ದೀರಾ", "ಶುಭೋದಯ",
+    "வணக்கம்", "நன்றி", "தனியாக", "பயம்", "கவலை", "நல்லா இருக்கேன்", "எப்படி இருக்கீங்க", "எப்படி இருக்கிறீர்கள்", "காலை வணக்கம்",
 )
 
 YES_WORDS = {
@@ -369,6 +378,14 @@ def classify_intent(
             method="keyword" if not any(len(h) < 4 for h in medicine_hits) else "fuzzy",
         )
 
+    if reminder_hits:
+        return IntentResult(
+            "set_reminder",
+            min(0.96, 0.8 + 0.05 * len(reminder_hits)),
+            matched=reminder_hits,
+            method="keyword",
+        )
+
     if call_hits:
         return IntentResult(
             "call_family",
@@ -376,14 +393,6 @@ def classify_intent(
             matched=call_hits,
             contact=contact,
             subtype=contact_term,
-            method="keyword",
-        )
-
-    if reminder_hits:
-        return IntentResult(
-            "set_reminder",
-            min(0.96, 0.8 + 0.05 * len(reminder_hits)),
-            matched=reminder_hits,
             method="keyword",
         )
 
@@ -446,7 +455,7 @@ def looks_low_quality_transcript(text: str) -> bool:
 def parse_reminder_time(text: str) -> tuple[int, int, str] | None:
     """Return (hour, minute, spoken_label) for simple Indian-English time phrases."""
     cleaned = _clean(text)
-    match = re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje|bajे|गंटे|gante|mani|மணி|o'?clock)?\b", cleaned)
+    match = re.search(r"(?<!\d)(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje|बजे|ಗಂಟೆ|gante|mani|மணி|o'?clock)?(?![a-zA-Z0-9_])", cleaned)
     if not match:
         return None
     hour = int(match.group(1))
@@ -454,7 +463,7 @@ def parse_reminder_time(text: str) -> tuple[int, int, str] | None:
     marker = (match.group(3) or "").lower()
     if hour > 23 or minute > 59:
         return None
-    if marker in {"pm", "baje", "bajे", "गंटे", "gante", "mani", "மணி", "o'clock", "oclock"}:
+    if marker in {"pm", "baje", "बजे", "ಗಂಟೆ", "gante", "mani", "மணி", "o'clock", "oclock"}:
         if hour < 12:
             hour += 12
     elif marker == "am":

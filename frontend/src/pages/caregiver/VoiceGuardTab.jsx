@@ -1,10 +1,46 @@
 import { useEffect, useState } from "react";
+import { CheckCircle2, Mic } from "lucide-react";
 import { api } from "../../api";
 import ClipRecorder from "../../components/ClipRecorder";
 import ErrorBanner from "../../components/ErrorBanner";
 import { formatDateTime } from "../../i18n";
 import { useLanguage } from "../../LanguageContext";
 import { scoreValue } from "./shared";
+
+function MatchSparkline({ scores }) {
+  if (!scores || scores.length < 2) return null;
+  const ordered = [...scores].reverse();
+  const w = 240;
+  const h = 48;
+  const pad = 4;
+  const points = ordered
+    .map((item, idx) => {
+      const x = pad + (idx / Math.max(1, ordered.length - 1)) * (w - pad * 2);
+      const val = Math.max(0, Math.min(1, Number(item.score || 0)));
+      const y = h - pad - val * (h - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      role="img"
+      aria-label="Recent voice match score trend"
+      style={{ display: "block", marginTop: "0.5rem" }}
+    >
+      <polyline
+        fill="none"
+        stroke="var(--primary)"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={points}
+      />
+    </svg>
+  );
+}
 
 function ModelState({ health, t }) {
   if (!health) return null;
@@ -105,8 +141,16 @@ function EnrollmentBlock({ speaker, phrases, health, onHealth, disabled }) {
       </div>
 
       <p className="field-hint" style={{ marginTop: "0.35rem" }}>
-        {t("enrollThreePhrases")}
+        {t("enrollThreePhrases")} ({clips.filter(Boolean).length}/3)
       </p>
+      <div className="wizard-steps" aria-hidden="true">
+        {[0, 1, 2].map((idx) => (
+          <div
+            key={idx}
+            className={`wizard-step ${clips[idx] ? "done" : idx === clips.findIndex((c) => !c) ? "current" : ""}`}
+          />
+        ))}
+      </div>
       <div className="stack-sm" style={{ marginTop: "0.55rem" }}>
         {phrases.map((phrase, index) => (
           <div key={`${resetKey}-${index}`} className="stack-sm">
@@ -335,9 +379,13 @@ export default function VoiceGuardTab({ config, onSaved, onVoiceHealth }) {
           </p>
           <hr className="divider" />
           <h3>{t("recentMatches")}</h3>
+          <MatchSparkline scores={health?.recent_scores || []} />
           <div style={{ marginTop: "0.4rem" }}>
             {(health?.recent_scores || []).length === 0 ? (
-              <p className="empty-state">{t("noMatches")}</p>
+              <div className="empty-state-box">
+                <Mic size={24} aria-hidden="true" />
+                <p>{t("noMatches")}</p>
+              </div>
             ) : (
               health.recent_scores.map((item, index) => (
                 <div className="score-row" key={`${item.created_at}-${index}`}>

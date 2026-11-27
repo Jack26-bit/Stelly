@@ -1,13 +1,37 @@
+import {
+  AlertTriangle,
+  Bell,
+  CheckCircle2,
+  Compass,
+  HelpCircle,
+  MessageCircle,
+  Phone,
+  Pill,
+  ShieldCheck,
+} from "lucide-react";
 import { formatDateTime } from "../../i18n";
 import { useLanguage } from "../../LanguageContext";
 import { actionText, describeAlert, speakerText } from "./shared";
+
+function ActionIcon({ action }) {
+  if (action === "sos") return <AlertTriangle size={16} aria-hidden="true" />;
+  if (action?.includes("medicine")) return <Pill size={16} aria-hidden="true" />;
+  if (action?.includes("call")) return <Phone size={16} aria-hidden="true" />;
+  if (action?.includes("reminder")) return <Bell size={16} aria-hidden="true" />;
+  if (action?.includes("orientation")) return <Compass size={16} aria-hidden="true" />;
+  if (action?.includes("clarify") || action?.includes("confirm")) return <HelpCircle size={16} aria-hidden="true" />;
+  return <MessageCircle size={16} aria-hidden="true" />;
+}
 
 function TimelineRow({ item, compact = false }) {
   const { t, effective } = useLanguage();
   return (
     <article className={`timeline-item action-${item.action || "unknown"}`}>
       <div className="timeline-head">
-        <span className="pill teal">{actionText(item.action || "smalltalk_calm", t)}</span>
+        <span className={`pill ${item.action === "sos" ? "danger" : "teal"}`}>
+          <ActionIcon action={item.action} />
+          {actionText(item.action || "smalltalk_calm", t)}
+        </span>
         <span className="timeline-time">{formatDateTime(item.created_at, effective)}</span>
       </div>
       {item.transcript && (
@@ -62,14 +86,21 @@ export default function OverviewTab({ dashboard, onAck, onOpenTimeline, acknowle
           </button>
         </section>
       ) : (
-        <p className="sos-calm">{t("noActiveSos")}</p>
+        <p className="sos-calm">
+          <ShieldCheck size={18} aria-hidden="true" />
+          {t("noActiveSos")}
+        </p>
       )}
 
       <section className="panel">
         <div className="panel-head">
           <div>
             <h2>{t("dailySummary")}</h2>
-            <p className="panel-intro">{dashboard.greeting || ""}</p>
+            <p className="panel-intro">
+              {typeof dashboard.greeting === "string"
+                ? dashboard.greeting
+                : dashboard.greeting?.reply_text || ""}
+            </p>
           </div>
           <span className="timeline-time">{formatDateTime(dashboard.server_time, effective)}</span>
         </div>
@@ -110,7 +141,10 @@ export default function OverviewTab({ dashboard, onAck, onOpenTimeline, acknowle
           <h2>{t("repeatedList")}</h2>
           <div className="stack-sm" style={{ marginTop: "0.7rem" }}>
             {repeated.length === 0 ? (
-              <p className="empty-state">{t("noRepeats")}</p>
+              <div className="empty-state-box">
+                <MessageCircle size={24} aria-hidden="true" />
+                <p>{t("noRepeats")}</p>
+              </div>
             ) : (
               repeated.map((item) => (
                 <div className="repeat-item" key={item.question}>
@@ -126,7 +160,10 @@ export default function OverviewTab({ dashboard, onAck, onOpenTimeline, acknowle
           <h2>{t("alerts")}</h2>
           <div className="stack-sm" style={{ marginTop: "0.7rem" }}>
             {alerts.length === 0 ? (
-              <p className="empty-state">{t("noAlerts")}</p>
+              <div className="empty-state-box">
+                <CheckCircle2 size={24} aria-hidden="true" />
+                <p>{t("noAlerts")}</p>
+              </div>
             ) : (
               alerts.slice(0, 6).map((alert) => (
                 <div

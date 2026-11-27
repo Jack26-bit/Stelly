@@ -12,13 +12,25 @@ MODES = {"auto", "approval", "blocked"}
 class InteractRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    transcript: str = Field(default="", max_length=600)
-    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    transcript: str = Field(default="")
+    confidence: float | None = Field(default=None)
     language: str = "auto"
     audio: str | None = None
     sos: bool = False
     input_mode: str = Field(default="voice", pattern="^(voice|typed|test|sos)$")
     source: str = Field(default="patient", max_length=30)
+
+    @field_validator("transcript")
+    @classmethod
+    def clamp_transcript(cls, value: str) -> str:
+        return (value or "")[:600]
+
+    @field_validator("confidence")
+    @classmethod
+    def clamp_confidence(cls, value: float | None) -> float | None:
+        if value is None:
+            return None
+        return max(0.0, min(1.0, float(value)))
 
     @field_validator("language")
     @classmethod

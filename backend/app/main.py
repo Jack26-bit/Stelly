@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import Callable
@@ -54,6 +55,16 @@ def create_app(
     llm = LLMAdvisor(settings)
     engine = StellyEngine(db, settings, voice_guard, llm)
 
+    @asynccontextmanager
+    async def lifespan(app_instance: FastAPI):
+        logger.info(
+            "Stelly %s ready. LLM=%s, Voice Guard enabled=%s",
+            settings.app_version,
+            "configured" if settings.llm_configured else "offline",
+            settings.voice_guard_enabled,
+        )
+        yield
+
     app = FastAPI(
         title="Stelly",
         version=settings.app_version,
@@ -61,6 +72,7 @@ def create_app(
             "Voice-first companion for people with early-to-moderate dementia, "
             "with a caregiver dashboard. Fixed-toolset, privacy-first demo."
         ),
+        lifespan=lifespan,
     )
     origins = [
         "http://localhost:3000",
@@ -117,15 +129,6 @@ def create_app(
                 "detail": "Stelly hit an unexpected error but is still running.",
                 "error_type": type(exc).__name__,
             },
-        )
-
-    @app.on_event("startup")
-    async def startup_note():
-        logger.info(
-            "Stelly %s ready. LLM=%s, Voice Guard enabled=%s",
-            settings.app_version,
-            "configured" if settings.llm_configured else "offline",
-            settings.voice_guard_enabled,
         )
 
     return app

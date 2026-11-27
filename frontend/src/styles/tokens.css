@@ -1,0 +1,99 @@
+:root {
+  /* Palette — calm, warm, trustworthy healthcare */
+  --bg: #f8f6f1;
+  --bg-subtle: #f1ede4;
+  --surface: #ffffff;
+  --surface-muted: #f5f2eb;
+  --surface-elevated: #ffffff;
+
+  --ink: #172026;
+  --ink-secondary: #3f4d54;
+  --muted: #5a6870;
+
+  --primary: #0e5a5a;
+  --primary-hover: #0a4646;
+  --primary-soft: #e6f2f1;
+  --primary-ink: #ffffff;
+
+  --accent: #b45309;
+  --accent-soft: #fef3c7;
+
+  --sos: #b91c1c;
+  --sos-hover: #991b1b;
+  --sos-soft: #fef2f2;
+  --sos-border: #fca5a5;
+
+  --good: #166534;
+  --good-soft: #dcfce7;
+  --warn: #92400e;
+  --warn-soft: #fef3c7;
+
+  --border: #dfd8cc;
+  --border-strong: #c5bdb0;
+  --focus-ring: #0e5a5a;
+
+  /* Typography */
+  --font-sans: "Atkinson Hyperlegible", "Noto Sans Devanagari", "Noto Sans Kannada", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 2px 6px rgba(23, 32, 38, 0.05);
+  --shadow-md: 0 8px 24px rgba(23, 32, 38, 0.08);
+  --shadow-lg: 0 18px 40px rgba(14, 90, 90, 0.14);
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="high-contrast"] {
+  --bg: #ffffff;
+  --bg-subtle: #f3f4f6;
+  --surface: #ffffff;
+  --surface-muted: #f3f4f6;
+  --surface-elevated: #ffffff;
+
+  --ink: #000000;
+  --ink-secondary: #111827;
+  --muted: #1f2937;
+
+  --primary: #063939;
+  --primary-hover: #042727;
+  --primary-soft: #d1fae5;
+  --primary-ink: #ffffff;
+
+  --accent: #78350f;
+  --accent-soft: #fde68a;
+
+  --sos: #991b1b;
+  --sos-hover: #7f1d1d;
+  --sos-soft: #fee2e2;
+  --sos-border: #991b1b;
+
+  --good: #14532d;
+  --good-soft: #bbf7d0;
+  --warn: #78350f;
+  --warn-soft: #fde68a;
+
+  --border: #111827;
+  --border-strong: #000000;
+  --focus-ring: #000000;
+
+  --shadow-sm: none;
+  --shadow-md: 0 0 0 2px #000000;
+  --shadow-lg: 0 0 0 3px #000000;
+}
